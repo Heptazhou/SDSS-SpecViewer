@@ -1,3 +1,14 @@
+env:
+  BASHOPTS: globstar
+  FORCE_COLOR: true
+  JULIA_NUM_THREADS: auto,auto
+  JULIA_PKG_USE_CLI_GIT: true
+  JULIA_PROJECT: "@."
+defaults:
+  run: { shell: bash }
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
 name: CI
 on:
   workflow_dispatch: ~
@@ -14,16 +25,11 @@ on:
       - "src/**"
       - "test/**"
       - "util/**"
-defaults:
-  run:
-    shell: bash
-env:
-  JULIA_NUM_THREADS: auto,auto
 jobs:
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    continue-on-error: ${{ github.ref_name == 'dev' }}
+    continue-on-error: ${{ matrix.experimental || github.ref_name == 'dev' }}
     strategy:
       fail-fast: false
       matrix:
@@ -32,28 +38,33 @@ jobs:
           - ubuntu-latest
           - macos-latest
         julia-version:
-          - "min"
           - "lts"
           - "1"
           - "pre"
           - "nightly"
+        include:
+          - { experimental: false }
+          - { experimental: true, julia-version: "nightly" }
+    needs: pixi
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: julia-actions/setup-julia@v2
+      - uses: julia-actions/setup-julia@v3
         with:
           show-versioninfo: true
           version: ${{ matrix.julia-version }}
       - uses: julia-actions/julia-buildpkg@v1
         with:
+          precompile: "yes"
           ignore-no-cache: true
           localregistry: https://github.com/0h7z/0hjl.git
       - uses: julia-actions/julia-runtest@v1
       - uses: heptazhou/julia-codecov@v1
-      - uses: codecov/codecov-action@v4
+      - uses: codecov/codecov-action@v7
         with:
-          file: lcov.info
+          disable_search: true
+          files: lcov.info
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
   pixi:
@@ -65,13 +76,15 @@ jobs:
       matrix:
         pixi-manifest:
           - pixi.toml
-          - pyproject.toml
+          - pyproject
         os:
           - windows-latest
           - ubuntu-latest
           - macos-latest
+    if: ${{ !fromJSON(needs.skip.outputs.test) }}
+    needs: skip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: rm pixi.{toml,lock}
@@ -82,10 +95,23 @@ jobs:
       - run: pixi ls -x --color always
       - run: pixi run test --color yes
       - run: pixi run lcov
-      - uses: codecov/codecov-action@v4
+      - uses: codecov/codecov-action@v7
         with:
-          file: util/lcov.info
+          disable_search: true
+          files: util/lcov.info
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         if: ${{ matrix.pixi-manifest == 'pixi.toml' }}
       - run: pixi update -n --color always
+  skip:
+    runs-on: ubuntu-latest
+    outputs:
+      test: ${{ steps.skip.outputs.should_skip }}
+    steps:
+      - uses: fkirc/skip-duplicate-actions@v5
+        with:
+          skip_summary: true
+        id: skip
+      - run: jq --tab -C 'walk(. as $_|try fromjson catch $_)' <<< $JSON
+        env:
+          JSON: ${{ toJSON(steps.skip.outputs) }}

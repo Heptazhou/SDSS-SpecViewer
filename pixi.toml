@@ -1,16 +1,20 @@
 
+[constraints]
+dash = "<4"
+plotly = "<7"
+
 [dependencies]
-astropy-base = ">=7.2.0,<8"
-coverage = ">=7.13.3,<8"
-dash = "~=3.2.0"
-numpy = ">=2.4.2,<3"
-plotly = ">=6.5.2,<7"
-pytest = ">=9.0.2,<10"
-python = ">=3.13,<3.14"
-pyzstd = ">=0.19.1,<0.20"
-requests = ">=2.32.5,<3"
-setuptools = "~=80.8.0"
-types-requests = ">=2.32.4.20260107,<3"
+astropy-base = ">=8.0.3,<9"
+coverage = ">=7.18.0,<8"
+dash = ">=3.4.0,<4"
+numpy = ">=2.5.5,<3"
+plotly = ">=6.9.0,<7"
+pytest = ">=9.2.0,<10"
+python = ">=3.13.18,<3.16"
+pyzstd = ">=0.20.1,<0.21"
+requests = ">=2.34.2,<3"
+setuptools = ">=84.2.1,<85"
+types-requests = ">=2.33.0.20261030,<3"
 
 [tasks]
 lcov = "coverage run -m pytest -q && coverage lcov && coverage report"
@@ -18,9 +22,9 @@ main = "python sdssv_spec_appREMOTE.py"
 sync = "git pull -ptr && pixi install --frozen"
 test = "pytest -v"
 updt = "julia --startup-file=no --project update_pixi.jl"
-upgd = "pixi upgrade --exclude python && pixi run updt"
+upgd = "pixi upgrade && pixi run updt"
 
 [workspace]
-channels = ["conda-forge"]
+channels = ["conda-forge", "conda-pypi"]
 name = "SpecViewer"
 platforms = ["linux-64", "win-64", "osx-arm64"]

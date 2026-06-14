@@ -15,18 +15,23 @@
 using Exts
 
 @time if abspath(PROGRAM_FILE) == @__FILE__
-	run(`pixi add "dash~=3.2.0"`, devnull)
-	run(`pixi add "setuptools~=80.8.0"`, devnull)
-	run(`pixi update`, devnull)
+	run(`pixi update $ARGS`, devnull)
+	run(`pixi ls -x`, devnull)
 	f = "pixi.lock"
+	r = r"\"\w[^\"]*\[[^\]]*\K(?<!\\)(?=\"[^\]]*\]\")"
 	s = readstr(f)
 	s = replace(s, r"^( +)- [^: ]+\K:(?= )"m => "\0")
-	s = replace(s, r"^( +)(?:\w+): \[\]\n"m => "")
-	s = replace(s, r"^( +)license(?:_family)?: .+\n"m => "")
+	s = replace(s, r"^( +)(?:\w+): (\[\]|\{\})\n"m => "")
+	s = replace(s, r"^( +)(license(_family)?|md5): .+\n"m => "")
 	s = replace(s, [Regex(s"^( +)(?:\w+):\K(\n\1- )([^\n\0]+)" * s"\2(.+)"^(n - 1) * s"$(?!\2)", "m") =>
-		SubstitutionString(" [" * join(("\"\\$(i + 2)\"" for i ∈ 1:n), ", ") * "]") for n ∈ 1:32]...)
+		SubstitutionString(" [" * join(("\"\\$(i + 2)\"" for i ∈ 1:n), ", ") * "]") for n ∈ 1:99]...)
 	s = replace(s, string("\0") => ":")
+	s = replace(s, r"^( +)run_exports\K:(\n\1\1)(\w.+)$(?!\2)"m => s": { \3 }")
+	s = replace(s, r"^( +)run_exports\K:(\n\1\1)(\w.+)\2(\w.+)$(?!\2)"m => s": { \3, \4 }")
+	s = replace(s, r"^( +)run_exports\K:(\n\1\1)(\w.+)\2(\w.+)\2(\w.+)$(?!\2)"m => s": { \3, \4, \5 }")
+	while contains(s, r)
+		global s = replace(s, r => "\\")
+	end
 	write(f, s)
-	run(`pixi ls -x`, devnull)
 end
 

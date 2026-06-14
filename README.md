@@ -33,7 +33,7 @@ Please install the following Python packages to use this tool, with the minimum 
 +	astropy-base ≥ 4.3.1
 +	dash         ≥ 2.13.0, < 4
 +	numpy        ≥ 1.21.4
-+	plotly       ≥ 5.0.0
++	plotly       ≥ 5.0.0,  < 7
 +	pyzstd       ≥ 0.15.9
 +	requests     ≥ 2.23.0
 <!-- ^ keep consistent with pyproject.toml -->
@@ -51,7 +51,7 @@ to run the tool. Otherwise, see the following.
 *****
 If you are using [conda](https://docs.conda.io/) or [mamba](https://mamba.readthedocs.io/), you may run (preferably, within a separate [environment](https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html#creating-environments)):
 ```shell
-conda install astropy-base "dash<4" numpy plotly pyzstd requests types-requests
+conda install astropy-base "dash<4" numpy "plotly<7" pyzstd requests types-requests
 ```
 Also, to update:
 ```shell
@@ -61,7 +61,7 @@ conda update astropy-base dash numpy plotly pyzstd requests types-requests
 *****
 If you are using [pip](https://pip.pypa.io/), you may run (preferably, within a separate [environment](https://packaging.python.org/en/latest/tutorials/installing-packages/#creating-virtual-environments)):
 ```shell
-pip install astropy "dash<4" numpy plotly pyzstd requests types-requests
+pip install astropy "dash<4" numpy "plotly<7" pyzstd requests types-requests
 ```
 Also, to update:
 ```shell

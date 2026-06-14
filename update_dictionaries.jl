@@ -1,4 +1,4 @@
-# Copyright (C) 2023-2025 Heptazhou <zhou@0h7z.com>
+# Copyright (C) 2023-2026 Heptazhou <zhou@0h7z.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU Affero General Public License as
@@ -41,7 +41,7 @@ const dropfirst(v) = @view v[2:end]
 const exe_7zip::String = @try PlatformEngines.find7z() PlatformEngines.exe7z().exec[1]
 const exe_zstd::String = Zstd_jll.zstdmt().exec[1]
 const hdu2_nrow(fn) = FITS(f -> read_header(get(f, "SPALL", 2))["NAXIS2"], fn)
-const projecthash() = @try Context().env.manifest.other["project_hash"] ""
+const projecthash() = @try Context().env.manifest.project_hash Context().env.manifest.other["project_hash"]
 const s_info(xs...) = @info string(xs...)
 const u_sort! = unique! ∘ sort!
 const u_sorted(x) = issorted(x) & allunique(x)
@@ -62,7 +62,7 @@ File(path) = File((basename, hdu2_nrow, filesize, unix2datetime ∘ mtime)(path)
 	dims::VTuple{Int64}        = ()
 	frmt::VTuple{Int64}        = (1, 0, 0)
 	nrow::ODict{Symbol, Int64} = LDict()
-	proj::String               = projecthash()
+	proj::String               = @try string(projecthash()) ""
 	size::Int64                = -1
 	source::Vector{File}       = []
 end
