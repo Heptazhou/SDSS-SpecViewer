@@ -14,7 +14,14 @@ python = "~=3.10.0"
 pyzstd = "<=0.15.9"
 requests = "<=2.23.0"
 setuptools = "<=80.8.0"
+sparclclient = "<=1.2.3b3"
 types-requests = "*"
+
+[tool.pixi.pypi-dependencies]
+# sparclclient = "*"
+
+[tool.pixi.pypi-options.dependency-overrides]
+numpy = "*"
 
 [tool.pixi.tasks]
 lcov = "coverage run -m pytest -q && coverage lcov && coverage report"
@@ -26,6 +33,7 @@ upgd = "pixi upgrade && pixi run updt"
 
 [tool.pixi.workspace]
 channels = ["conda-forge", "conda-pypi"]
+conda-pypi-map.conda-forge = "https://github.com/prefix-dev/parselmouth/raw/main/files/compressed_mapping.json"
 name = "SpecViewer"
 platforms = ["linux-64", "win-64", "osx-arm64"]
 
@@ -39,6 +47,7 @@ dependencies = [
 	"requests",
 ]
 name = "SpecViewer"
+optional-dependencies = { sparcl = ["sparclclient"] }
 requires-python = ">=3.10"
 version = "0.1.0"
 

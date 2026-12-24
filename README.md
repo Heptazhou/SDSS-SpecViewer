@@ -36,6 +36,7 @@ Please install the following Python packages to use this tool, with the minimum 
 +	plotly       ≥ 5.0.0,  < 7
 +	pyzstd       ≥ 0.15.9
 +	requests     ≥ 2.23.0
+<!-- +	sparclclient ≥ ? -->
 <!-- ^ keep consistent with pyproject.toml -->
 
 > [!NOTE]

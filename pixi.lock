@@ -95,6 +95,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/urllib3-2.8.1-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/werkzeug-3.1.9-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/zipp-4.1.2-pyh5ded981_0.conda
+      - conda: https://files.pythonhosted.org/packages/86/c6/f9c3ec239487875770802d419d137a90f7301e5389e5f74dbe73a7d801f3/sparclclient-1.2.3b3-py2.py3-none-any.whl
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/astropy-iers-data-0.2026.12.14.0.39.43-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/backports.zstd-1.9.0-py314h723298c_0.conda
@@ -163,6 +164,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/yaml-0.2.7-h4c53d1a_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
+      - conda: https://files.pythonhosted.org/packages/86/c6/f9c3ec239487875770802d419d137a90f7301e5389e5f74dbe73a7d801f3/sparclclient-1.2.3b3-py2.py3-none-any.whl
       win-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/astropy-iers-data-0.2026.12.14.0.39.43-pyhd8ed1ab_0.conda
@@ -239,6 +241,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_46.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/yaml-0.2.7-h7a3f0e1_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/zstd-1.6.0-h49982e4_0.conda
+      - conda: https://files.pythonhosted.org/packages/86/c6/f9c3ec239487875770802d419d137a90f7301e5389e5f74dbe73a7d801f3/sparclclient-1.2.3b3-py2.py3-none-any.whl
 packages:
 - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
   build_number: 20
@@ -1101,3 +1104,15 @@ packages:
   run_exports: { weak: ["zstd >=1.6.0,<1.7.0a0"] }
   size: 368181
   timestamp: 1795494307922
+- conda: https://files.pythonhosted.org/packages/86/c6/f9c3ec239487875770802d419d137a90f7301e5389e5f74dbe73a7d801f3/sparclclient-1.2.3b3-py2.py3-none-any.whl
+  name: sparclclient
+  version: 1.2.3b3
+  build: py2.py3_none_any_0
+  subdir: noarch
+  noarch: python
+  sha256: 4452d69a5c93151a8e214753a03af69cbbf6ffeab6f9dc97da9d6724726a55a1
+  depends: ["python"]
+  channel: https://conda.anaconda.org/conda-pypi
+  file_name: sparclclient-1.2.3b3-py2.py3_none_any_0.whl
+  size: 114195
+  timestamp: 1727904762964
