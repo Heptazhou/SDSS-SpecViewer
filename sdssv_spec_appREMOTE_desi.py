@@ -7,9 +7,11 @@ Excelsior!
 
 from base64 import b64decode as base64decode
 from collections import defaultdict
+from contextlib import redirect_stderr
 from dataclasses import dataclass
 from functools import lru_cache
 from io import BytesIO as IOBuffer
+from io import StringIO
 from math import log10
 from math import nan as NaN
 from pathlib import Path
@@ -20,26 +22,24 @@ from threading import RLock as ReentrantLock
 from time import sleep
 from traceback import print_exc
 from typing import Any, cast
-from warnings import catch_warnings, filterwarnings, simplefilter
-from sparcl.client import SparclClient 
-from astropy.time import Time
+from warnings import catch_warnings, filterwarnings
 
 import numpy
 from astropy.convolution import Box1DKernel, convolve # type: ignore[import-untyped]
 from astropy.io.fits import BinTableHDU, FITS_rec # type: ignore[import-untyped]
 from astropy.io.fits import open as FITS
+from astropy.time import Time
 from numpy import mean, median, ndarray, sqrt, std
 from plotly.graph_objects import Figure, Scatter # type: ignore[import-untyped]
 from pyzstd import open as ZSTD
 from requests import request
 from requests.exceptions import ChunkedEncodingError, ConnectionError, HTTPError
-import io as _io
-import contextlib
-
-### Import several important functions from util/sdss.py etc.
+from sparcl.client import SparclClient
 
 import util
 from util import identity, isa, isfile, nextfloat, parse_json, sdss_iau, sdss_sas_fits, sdss_zwarn, write
+
+### Import several important functions from util/sdss.py etc.
 
 
 with catch_warnings():
@@ -298,7 +298,7 @@ class Data:
 	flux: ndarray
 	errs: ndarray
 
-def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str = "", sdss_id: str = "", match_sdss_id: bool = True, max_epochs: int=12 ) \
+def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str = "", sdss_id: str = "", match_sdss_id: bool = True, max_epochs: int = 12 ) \
 	-> tuple[Meta, list[str], list[ndarray], list[ndarray], list[ndarray]]:
 	"""
 	Fetch all the needed data for an object
@@ -310,9 +310,9 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 	field = str(field).replace(" ", "")
 	catID = str(catID).replace(" ", "")
 	desi = str(desi).replace(" ", "")
-	#print('desi = ', desi)
-	extra = str(extra).replace(" ", "") 
-	#print('extra = ', extra)
+	# print('desi = ', desi)
+	extra = str(extra).replace(" ", "")
+	# print('extra = ', extra)
 
 	data: list[Data] = []
 	cats: list[int] = [int(catID)] if catID else []
@@ -330,7 +330,7 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 	else:
 		sid = 0
 		match_sdss_id = False
-	_key = (field, catID, extra, desi, sid, match_sdss_id, max_epochs) #PBH added desi 20260622
+	_key = (field, catID, extra, desi, sid, match_sdss_id, max_epochs) # PBH added desi 20260622
 	if _key in fetch_cache:
 		return fetch_cache[_key]
 	# print(f"[sdss_id] {catID} => {sid} => {cats} # {match_sdss_id}")
@@ -344,7 +344,7 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 		return base if len(base) <= 20 else base.replace("\n", "<br />")
 	for x in extra.split(","): # for each extra entry, separated by commas
 		x, ver = [*x.split("@", 1), ""][:2]
-		#print('extra x,ver = ',x,ver)
+		# print('extra x,ver = ',x,ver)
 		if not fullmatch(r"\d+p?-\d+-[^-](.*[^-])?", x): continue
 		fid, mjd_, obj = x.split("-", 2)
 		mjd = int(mjd_)
@@ -354,26 +354,26 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 			if str(e): print(e) if isa(e, HTTPError) else print_exc()
 			continue
 		meta = Meta(dat[0])
-		#print(meta)
+		# print(meta)
 		data.append(Data(meta, wave=dat[1], flux=dat[2], errs=dat[3], name=legend(meta, f"{meta.mjd}*")))
 	for x in desi.split(","): # DESI: for each desi targetid entry, separated by commas...
-		#print('desi= ',desi)
+		# print('desi= ',desi)
 		x, ver = [*x.split("@", 1), ""][:2]
-		#print('desi x,ver = ',x,ver) 
-		#if ver:='DR1': continue # @DR1 or @DR2 or @DR needed to distinguish desi input from other inputs
+		# print('desi x,ver = ',x,ver)
+		# if ver:='DR1': continue # @DR1 or @DR2 or @DR needed to distinguish desi input from other inputs
 		if not fullmatch(r"DR(\d?)", ver): continue # match DR or DR[0-9]
-		if x=='': continue
+		if x == '': continue
 		targetid = int(x)
 		print('desi targetid = ', targetid)
 		inc = ['sparcl_id', 'specid', 'flux', 'wavelength', 'ivar', 'mask', 'dateobs_center', 'redshift', 'redshift_warning', 'ra', 'dec']
 		client = SparclClient(connect_timeout=11, read_timeout=60, announcement=False)
-		results=client.retrieve_by_specid([targetid], include=inc, dataset_list=['DESI-DR1'])
-		#print(results) # number of records will be printed
+		results = client.retrieve_by_specid([targetid], include=inc, dataset_list=['DESI-DR1'])
+		# print(results) # number of records will be printed
 		for y in results.records:
-			#print("y = ", y)
-			#print('dateobs_center = ', y.dateobs_center)
-			dateobs = (str(y.dateobs_center).lstrip(' ')).split('+')[0].replace(" ","T")
-			#print('dateobs = ', dateobs)
+			# print("y = ", y)
+			# print('dateobs_center = ', y.dateobs_center)
+			dateobs = (str(y.dateobs_center).lstrip(' ')).split('+')[0].replace(" ", "T")
+			# print('dateobs = ', dateobs)
 			mjd = Time(dateobs, format='fits').mjd
 			wave = numpy.asarray(y.wavelength, dtype=float)
 			flux = numpy.asarray(y.flux, dtype=float)
@@ -383,36 +383,36 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 			meta = Meta()
 			meta.obs = "DESI"
 			meta.mjd = mjd
-			meta.z   = float(y.redshift) if y.redshift is not None else 0.0
+			meta.z = float(y.redshift) if y.redshift is not None else 0.0
 			meta.zwarn = int(y.redshift_warning) if y.redshift_warning is not None else 0
-			meta.lon = float(y.ra)       if y.ra       is not None else float('nan')
-			meta.lat = float(y.dec)      if y.dec      is not None else float('nan')
+			meta.lon = float(y.ra ) if y.ra is not None else float('nan')
+			meta.lat = float(y.dec) if y.dec is not None else float('nan')
 			if some(meta.lon) and some(meta.lat):
 				meta.iau = sdss_iau(meta.lon, meta.lat)
 			meta.cats = []
 			data.append(Data(meta, wave=wave, flux=flux, errs=errs, name=legend(meta, f"{int(mjd)}")))
-			#data.append(Data(meta, wave=wave, flux=flux, errs=errs, name=legend(meta, f"{int(mjd)} (DESI)")))
-			#print(wave, flux, errs)
-		#try:
-		#	dat = SDSSV_fetch(username, password, fid, mjd, obj, ver)
-		#except Exception as e:
-		#	if str(e): print(e) if isa(e, HTTPError) else print_exc()
-		#	continue
-			#meta = Meta(dat[0])
-			#data.append(Data(meta, wave=results.records[y].wavelength, flux=results.records[y].flux, errs=results.records[y].ivar, name=legend(f"{mjd} (DESI)")))
+			# data.append(Data(meta, wave=wave, flux=flux, errs=errs, name=legend(meta, f"{int(mjd)} (DESI)")))
+			# print(wave, flux, errs)
+		# try:
+		# 	dat = SDSSV_fetch(username, password, fid, mjd, obj, ver)
+		# except Exception as e:
+		# 	if str(e): print(e) if isa(e, HTTPError) else print_exc()
+		# 	continue
+		# 	meta = Meta(dat[0])
+		# 	data.append(Data(meta, wave=results.records[y].wavelength, flux=results.records[y].flux, errs=results.records[y].ivar, name=legend(f"{mjd} (DESI)")))
 
 	# After the desi loop, if there's no SDSS input, return early
 	if desi and not (catID or sdss_id or extra):
-		#print ("entering desi and not() loop")
+		# print ("entering desi and not() loop")
 		if not data:
 			raise Exception("DESI fetch returned no data")
 		# build return values from data and return
-		names  = [d.name for d in data]
-		waves  = [d.wave for d in data]
+		names = [d.name for d in data]
+		waves = [d.wave for d in data]
 		fluxes = [d.flux for d in data]
-		errs   = [d.errs for d in data]
-		meta   = data[0].meta
-		#print(meta)
+		errs = [d.errs for d in data]
+		meta = data[0].meta
+		# print(meta)
 		fetch_cache[_key] = meta, names, waves, fluxes, errs
 		return meta, names, waves, fluxes, errs
 
@@ -438,25 +438,25 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 				if field != "all" and int(field) != fid: continue
 				if mjd not in mjd_list: mjd_list.append(mjd)
 		mjd_list.sort(reverse=True)
-		#print(mjd_list) # PBH
-		#print(len(mjd_list)) # PBH
-		##print(numpy.size(mjd_list)) # PBH
-		#print(max_epochs) # PBH
+		# print(mjd_list) # PBH
+		# print(len(mjd_list)) # PBH
+		## print(numpy.size(mjd_list)) # PBH
+		# print(max_epochs) # PBH
 
 		### NEW: if more than max_epochs regular epochs, only fetch few earliest & latest
 		mjd_list_all = mjd_list.copy()   # before trimming
 		if max_epochs and max_epochs >= 2 and numpy.size(mjd_list) > max_epochs:
 			print("More than ", max_epochs, "spectra found. Displaying only 3 earliest, 3 latest, & any all_epoch spectra from those MJDs (plus specified previous spectra).")
-			#mjd_list = [max(mjd_list), min(mjd_list)]   # latest, earliest (keep reverse order)
-			#mjd_list = [(mjd_list[0]), mjd_list[1], mjd_list[-2], mjd_list[-1]]   # latest, earliest (keep reverse order)
+			# mjd_list = [max(mjd_list), min(mjd_list)]   # latest, earliest (keep reverse order)
+			# mjd_list = [(mjd_list[0]), mjd_list[1], mjd_list[-2], mjd_list[-1]]   # latest, earliest (keep reverse order)
 			mjd_list = [(mjd_list[0]), mjd_list[1], mjd_list[2], mjd_list[-3], mjd_list[-2], mjd_list[-1]]   # latest, earliest (keep reverse order)
-			#print(mjd_list) # PBH
+			# print(mjd_list) # PBH
 
 		for cat in cats:
 			for fieldmjd in catalogs.get(f"{cat}", [0])[1:]: # {13'FIELD,5'MJD}
 				fid, mjd = divmod(abs(fieldmjd), 10**5)
 				if field != "all" and int(field) != fid: continue
-				#print(mjd, " fieldmjd") # PBH
+				# print(mjd, " fieldmjd") # PBH
 				if mjd not in mjd_list: continue	# ← NEW: skip non-selected epochs
 				try:
 					dat = SDSSV_fetch(username, password, fid, mjd, cat)
@@ -470,9 +470,9 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 
 	# allplate
 	for cat in cats:
-		#for mjd in (x for x in mjd_list_all if x <= 59392):
+		# for mjd in (x for x in mjd_list_all if x <= 59392):
 		for mjd in (x for x in mjd_list if x <= 59392): # greatly restrict allepoch search for >max_epochs
-			#print(mjd, " allplate") # PBH
+			# print(mjd, " allplate") # PBH
 			try:
 				dat = SDSSV_fetch_allepoch(username, password, mjd, cat)
 			except Exception: # as e: # PBH: stop after first
@@ -483,12 +483,12 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 			break
 	# allFPS
 	for cat in cats:
-		#for mjd in (x for x in mjd_list_all if x >= 59393):
+		# for mjd in (x for x in mjd_list_all if x >= 59393):
 		for mjd in (x for x in mjd_list if x >= 59393): # greatly restrict allepoch search for >max_epochs
-			#print(mjd, " allFPS") # PBH
+			# print(mjd, " allFPS") # PBH
 			try:
 				dat = SDSSV_fetch_allepoch(username, password, mjd, cat)
-			except Exception: #as e: PBH: stop after first 
+			except Exception:  # as e: PBH: stop after first
 				# if str(e): print(e) if isa(e, HTTPError) else print_exc()
 				continue
 			meta = Meta(dat[0], True)
@@ -496,28 +496,28 @@ def fetch_catID(field: int | str, catID: int | str, extra: str = "", desi: str =
 			break
 	data.sort(key=lambda x: x.meta.mjd + (1e6 if x.name.startswith("all") else 0))
 
-	### PBH+Claude NEW: if more than max_epochs (12 by default, set by &e=# on command line), 
-	#display only earliest, latest, & allepoch spectra (plus specified previous spectra).
+	### PBH+Claude NEW: if more than max_epochs (12 by default, set by &e=# on command line),
+	# display only earliest, latest, & allepoch spectra (plus specified previous spectra).
 	# max_epochs = 12 # default; reset on command line
 
 	# split out the categories that are never subject to the cap
-	is_extra    = lambda d: d.name.endswith("*")				# "prev"/extra
-	is_allepoch = lambda d: d.name.startswith("allplate") or d.name.startswith("allFPS")
-	is_regular  = lambda d: not is_extra(d) and not is_allepoch(d)
+	def is_extra(d): return d.name.endswith("*")				# "prev"/extra
+	def is_allepoch(d): return d.name.startswith("allplate") or d.name.startswith("allFPS")
+	def is_regular(d): return not is_extra(d) and not is_allepoch(d)
 
-	regular  = [d for d in data if is_regular(d)]
-	extra_   = [d for d in data if is_extra(d)]
+	regular = [d for d in data if is_regular(d)]
+	extra_ = [d for d in data if is_extra(d)]
 	allepoch = [d for d in data if is_allepoch(d)]
 
-	#if len(regular) > max_epochs:
-	#	print("More than ", max_epochs, "spectra found. Displaying only earliest, latest, & allepoch spectra (plus specified previous spectra).")
-	#	earliest = min(regular, key=lambda d: d.meta.mjd)
-	#	latest   = max(regular, key=lambda d: d.meta.mjd)
-	#	kept = {id(earliest), id(latest)}
-	#	regular = [d for d in regular if id(d) in kept]
-	#	regular.sort(key=lambda d: d.meta.mjd)
+	# if len(regular) > max_epochs:
+	# 	print("More than ", max_epochs, "spectra found. Displaying only earliest, latest, & allepoch spectra (plus specified previous spectra).")
+	# 	earliest = min(regular, key=lambda d: d.meta.mjd)
+	# 	latest = max(regular, key=lambda d: d.meta.mjd)
+	# 	kept = {id(earliest), id(latest)}
+	# 	regular = [d for d in regular if id(d) in kept]
+	# 	regular.sort(key=lambda d: d.meta.mjd)
 
-	#data = regular + allepoch
+	# data = regular + allepoch
 	data = regular + allepoch + extra_
 	data.sort(key=lambda x: x.meta.mjd + (1e6 if x.name.startswith("all") else 0))
 
@@ -559,7 +559,7 @@ try:
 	# fetch_test = SDSSV_fetch(username, password, 112359, 60086, 27021600949438682)
 	fetch_test = SDSSV_fetch(username, password, 101126, 60477, 63050394846126565)
 	# url = SDSSV_buildURL("102236", "60477", "63050394846126565", "")
-	#print(url)
+	# print(url)
 	print("Verification succeeded.  Quick syntax guide:")
 	print("Try loading http://127.0.0.1:8050/?<sdss_id>")
 	print("         or http://127.0.0.1:8050/?<field>-<mjd>-<catid>")
@@ -685,8 +685,8 @@ spec_line_abs = numpy.asarray([
 	[1, 1, "0911.7600                    ", "Ly ∞"      ],
 ])
 
-#print(spec_line_emi[numpy.bool_(numpy.int_(spec_line_emi[:, 0])), 3].tolist())
-#print(spec_line_abs[numpy.bool_(numpy.int_(spec_line_abs[:, 0])), 3].tolist())
+# print(spec_line_emi[numpy.bool_(numpy.int_(spec_line_emi[:, 0])), 3].tolist())
+# print(spec_line_abs[numpy.bool_(numpy.int_(spec_line_abs[:, 0])), 3].tolist())
 
 ### wavelength plotting range
 wave_max = 10500.
@@ -1227,9 +1227,9 @@ def set_extra_obj(search: str):
 # syntax example: http://127.0.0.1:8050/?100701-59719-27021597909876068&desi=39627848784286649
 @app.callback(
 	Output("desi_obj_input", "value"),
-	Input("window_location", "search")) 
+	Input("window_location", "search"))
 def set_desi_obj(search: str):
-	desi_obj = ""   
+	desi_obj = ""
 	for x in search.lstrip("?").split("&"):
 		if not fullmatch(r"[^=]+=[^=]+", x): continue
 		k, v = x.split("=", 1)
@@ -1292,7 +1292,7 @@ def process_upload(sto: dict, contents: list[str], filename: list[str], timestam
 		d = Path(tmpdir)
 		for s, f, t in zip(contents, filename, timestamp):
 			try:
-				#print((s[:100], f, t)) # for testing
+				# print((s[:100], f, t)) # for testing
 				path, type = d / f, None # default file type is tsv/wsv
 				mime, data = s.split(",", 1)
 				head, data = 0, base64decode(data).decode()
@@ -1308,28 +1308,28 @@ def process_upload(sto: dict, contents: list[str], filename: list[str], timestam
 				# create temporary file "path" containing data file
 				write(path, data)
 				# check for a fourth column. If it exists, we'll assume it's a DESI file with ivar in the 3rd column.
-				with contextlib.redirect_stderr(_io.StringIO()):
-					b = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(3), invalid_raise=False, skip_header=head).transpose()
-					#print(b)
+				with redirect_stderr(StringIO()):
+					b = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(3,), invalid_raise=False, skip_header=head).transpose()
+					# print(b)
 				# check for a third column
-				with contextlib.redirect_stderr(_io.StringIO()):
-					c = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(2), invalid_raise=False, skip_header=head).transpose()
-					#print(c)
+				with redirect_stderr(StringIO()):
+					c = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(2,), invalid_raise=False, skip_header=head).transpose()
+					# print(c)
 				if numpy.all(c == ''): # if no 3rd column, just use first two columns of the input file as wavelength, flux
-					a = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(0,1), skip_header=head).transpose()
-					#print(a) # testing
+					a = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(0, 1), skip_header=head).transpose()
+					# print(a) # testing
 					print('Two-column input file: wavelength flux.')
 				else: # otherwise, use the first three columns of the input file as wavelength, flux, error
-					a = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(0,1,2), skip_header=head).transpose()
+					a = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(0, 1, 2), skip_header=head).transpose()
 					if numpy.all(b == ''): print('Three-column input file: wavelength flux error.')
-					#print(a) # testing
+					# print(a) # testing
 				sto[path.stem] = a
-				#print(a) # testing
-				if numpy.all(b == '')==False: # if a fourth column as present, change the third column from ivar to error [DESI files]
-					a[2,:]=1.0/numpy.sqrt(a[2,:]+1e-4) # add 1e-4 (error=100.) to cover cases of ivar=0
+				# print(a) # testing
+				if numpy.all(b == '') == False: # if a fourth column as present, change the third column from ivar to error [DESI files]
+					a[2, :] = 1.0 / numpy.sqrt(a[2, :] + 1e-4) # add 1e-4 (error=100.) to cover cases of ivar=0
 					print('Four-column input file. 3rd column converted from ivar to error.')
-				#print(a) # testing
-			except: print("An exception occurred. Uncomment this line if needed for debugging.") #print_exc()
+				# print(a) # testing
+			except: print("An exception occurred. Uncomment this line if needed for debugging.") # print_exc()
 	return sto
 
 ## hide/show pipeline redshift info
@@ -1363,13 +1363,13 @@ def hide_spec_info2(checklist: list[str]):
 	prevent_initial_call=True) # Wait for an actual user-triggered or callback-triggered change before firing
 def show_spec_info(field_d, cat_d, field_i, cat_i, extra_obj, desi_obj, sdss_id, checklist: list[str], max_epochs: int):
 	try:
-		field  = "" if desi_obj else (field_d or field_i)
-		catID  = "" if desi_obj else (cat_d or cat_i)
+		field = "" if desi_obj else (field_d or field_i)
+		catID = "" if desi_obj else (cat_d or cat_i)
 		meta = fetch_catID(field, catID, extra_obj or "", desi=desi_obj or "", sdss_id=sdss_id, match_sdss_id="s" in checklist, max_epochs=max_epochs or 12)[0]
-		#meta = fetch_catID(field_d or field_i, cat_d or cat_i, desi=desi_obj or "", sdss_id=sdss_id, match_sdss_id="s" in checklist, max_epochs=max_epochs or 12)[0]
-		#print('')
-		#print(f"[show_spec_info] meta.iau={meta.iau} meta.lon={meta.lon} meta.lat={meta.lat} desi_obj={desi_obj}")
-		#print('')
+		# meta = fetch_catID(field_d or field_i, cat_d or cat_i, desi=desi_obj or "", sdss_id=sdss_id, match_sdss_id="s" in checklist, max_epochs=max_epochs or 12)[0]
+		# print('')
+		# print(f"[show_spec_info] meta.iau={meta.iau} meta.lon={meta.lon} meta.lat={meta.lat} desi_obj={desi_obj}")
+		# print('')
 		try:
 			warn = f"{x} ({s})" if (s := ", ".join(sdss_zwarn(x := meta.zwarn))) else f"{x}"
 		except (AssertionError, Exception):
@@ -1394,10 +1394,10 @@ def show_spec_info(field_d, cat_d, field_i, cat_i, extra_obj, desi_obj, sdss_id,
 	prevent_initial_call=True) # Wait for an actual user-triggered or callback-triggered change before firing
 def show_spec_info2(field_d, cat_d, field_i, cat_i, extra_obj, desi_obj, sdss_id, checklist: list[str], max_epochs: int):
 	try:
-		field  = "" if desi_obj else (field_d or field_i)
-		catID  = "" if desi_obj else (cat_d or cat_i)
+		field = "" if desi_obj else (field_d or field_i)
+		catID = "" if desi_obj else (cat_d or cat_i)
 		meta = fetch_catID(field, catID, extra_obj or "", desi=desi_obj or "", sdss_id=sdss_id, match_sdss_id="s" in checklist, max_epochs=max_epochs or 12)[0]
-		#meta = fetch_catID(field_d or field_i, cat_d or cat_i, desi=desi_obj or "", sdss_id=sdss_id, match_sdss_id="s" in checklist, max_epochs=max_epochs or 12)[0]
+		# meta = fetch_catID(field_d or field_i, cat_d or cat_i, desi=desi_obj or "", sdss_id=sdss_id, match_sdss_id="s" in checklist, max_epochs=max_epochs or 12)[0]
 		return f"{meta.cats}"
 	except Exception as e:
 		if str(e): print(f"[show_spec_info2] fetch_catID{([field_d, field_i], [cat_d, cat_i])}")

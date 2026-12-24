@@ -5,13 +5,13 @@ See https://github.com/Heptazhou/SDSS-SpecViewer
 Excelsior!
 """
 
-import contextlib
-import io as _io
 from base64 import b64decode as base64decode
 from collections import defaultdict
+from contextlib import redirect_stderr
 from dataclasses import dataclass
 from functools import lru_cache
 from io import BytesIO as IOBuffer
+from io import StringIO
 from math import log10
 from math import nan as NaN
 from pathlib import Path
@@ -22,14 +22,14 @@ from threading import RLock as ReentrantLock
 from time import sleep
 from traceback import print_exc
 from typing import Any, cast
-from warnings import catch_warnings, filterwarnings, simplefilter
+from warnings import catch_warnings, filterwarnings
 
+# from astropy.time import Time
 # from sparcl.client import SparclClient
 import numpy
 from astropy.convolution import Box1DKernel, convolve # type: ignore[import-untyped]
 from astropy.io.fits import BinTableHDU, FITS_rec # type: ignore[import-untyped]
 from astropy.io.fits import open as FITS
-from astropy.time import Time
 from numpy import mean, median, ndarray, sqrt, std
 from plotly.graph_objects import Figure, Scatter # type: ignore[import-untyped]
 from pyzstd import open as ZSTD
@@ -1239,12 +1239,12 @@ def process_upload(sto: dict, contents: list[str], filename: list[str], timestam
 				# create temporary file "path" containing data file
 				write(path, data)
 				# check for a fourth column. If it exists, we'll assume it's a DESI file with ivar in the 3rd column.
-				with contextlib.redirect_stderr(_io.StringIO()):
-					b = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(3), invalid_raise=False, skip_header=head).transpose()
+				with redirect_stderr(StringIO()):
+					b = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(3,), invalid_raise=False, skip_header=head).transpose()
 					# print(b)
 				# check for a third column
-				with contextlib.redirect_stderr(_io.StringIO()):
-					c = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(2), invalid_raise=False, skip_header=head).transpose()
+				with redirect_stderr(StringIO()):
+					c = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(2,), invalid_raise=False, skip_header=head).transpose()
 					# print(c)
 				if numpy.all(c == ''): # if no 3rd column, just use first two columns of the input file as wavelength, flux
 					a = numpy.genfromtxt(path, dtype=None, delimiter=type, usecols=(0, 1), skip_header=head).transpose()
